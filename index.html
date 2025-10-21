@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Drawing App</title>
+    <style>
+        body{
+            text-align: center;
+            width: 100%;
+            background-color:darkseagreen;
+        }
+        
+        .container{
+            margin: 0px auto;
+            text-align: center;
+            width: 1000px;
+        }
+        
+        #canvas {
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        button{
+            width: 100px;
+            height: 50px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            font: 16px Arial, sans-serif;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            text-transform: uppercase;
+            font-weight: bold;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4);
+        }
+        button:hover{
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+            opacity: 1;
+        }
+        button:active {
+            transform: translateY(5px);
+            box-shadow: 0 0 0 rgba(0, 0, 0, 0.4);
+        }
+        
+        #red {
+            background-color:#E74C3C;
+            color: white;
+        }
+        #purple {
+            background-color:#301934;
+            color: white;
+        }
+        #black {
+            background-color:#000000;
+            color: white;
+        }
+        #green {
+            background-color:#2ECC71;
+            color: white;
+        }
+        #blue {
+            background-color:#3498DB;
+            color: white;
+        }
+        #borrar{
+            width: 300px;
+            background-color:#95A5A6;
+            font-size: 18px;
+            color: #34495E;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.6);
+        }
+
+    </style>
+  </head>
+  <body>
+    <div id="container">
+        <div class="colores">
+            <button id="red" type="button" value="#ff0000">red</button>
+            <button id="green" type="button" value="#00ff00">green</button>
+            <button id="blue" type="button" value="#0000ff">blue</button>
+            <button id="purple" type="button" value="#800080">purple</button>
+            <button id="black" type="button" value="#000000">black</button> 
+            
+            <button id="delgado" type="button" value="1">Delgado</button>
+            <button id="normal" type="button" value="2">Normal</button>
+            <button id="grueso" type="button" value="3">Grueso</button>
+  
+            <button id="borrar" type="button">borrar todo</button>
+        </div>
+        <canvas id="canvas" width="600px" height="600px"></canvas>
+        <aside>Dejar presionado el mouse para dibujar</aside>
+    </div>
+        <script>
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+            function playTone(freq, duration) {
+                const oscillator = audioContext.createOscillator();
+                oscillator.type = 'square';
+                oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+
+                const gainNode = audioContext.createGain();
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.start();
+                
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+                oscillator.stop(audioContext.currentTime + duration);
+            }
+
+            window.onload = function () {
+                const $canvas = document.querySelector('#canvas');
+                const ctx = $canvas.getContext("2d");
+                
+                ctx.strokeStyle = "black";
+                ctx.lineWidth = 2;
+
+                let xAnterior = 0, yAnterior = 0;
+                let tonoBase = 440;
+
+                const obtenerXReal = (clientX) => clientX - $canvas.getBoundingClientRect().left;
+                const obtenerYReal = (clientY) => clientY - $canvas.getBoundingClientRect().top;
+
+                const dibujar = (e) => {
+                    let xActual = obtenerXReal(e.clientX);
+                    let yActual = obtenerYReal(e.clientY);
+
+                    const nuevaFrecuencia = tonoBase + (yActual * 0.5); 
+                    playTone(nuevaFrecuencia, 0.05);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(xAnterior, yAnterior);
+                    ctx.lineTo(xActual, yActual);
+                    ctx.stroke();
+
+                    xAnterior = xActual;
+                    yAnterior = yActual;
+                };
+
+                $canvas.addEventListener("mousedown", (e) => {
+                    xAnterior = obtenerXReal(e.clientX);
+                    yAnterior = obtenerYReal(e.clientY);
+                    
+                    playTone(tonoBase * 2, 0.1);
+
+                    $canvas.addEventListener("mousemove", dibujar);
+                });
+
+                $canvas.addEventListener("mouseup", () => {
+                    $canvas.removeEventListener("mousemove", dibujar);
+                });
+                
+                $canvas.addEventListener("mouseleave", () => {
+                    $canvas.removeEventListener("mousemove", dibujar);
+                });
+
+                const botonesGrosor = document.querySelectorAll('#delgado, #normal, #grueso');
+                botonesGrosor.forEach(boton => {
+                    boton.addEventListener('click', function(e) {
+                        const nuevoGrosor = parseFloat(e.currentTarget.value);
+                        ctx.lineWidth = nuevoGrosor;
+                        playTone(200 + (nuevoGrosor * 50), 0.1);
+                    });
+                });
+
+                const colores = document.getElementsByClassName('colores')[0];
+                colores.addEventListener('click', function(event) {
+                    if (event.target.value) {
+                        ctx.strokeStyle = event.target.value;
+                        playTone(880, 0.1);
+                    }
+                });
+
+                const clearButton = document.getElementById('borrar');
+                clearButton.addEventListener('click', function() {
+                    ctx.clearRect(0, 0, $canvas.width, $canvas.height);
+                    playTone(100, 0.2);
+                });
+            };
+        </script>
+    
+  </body>
+</html>
